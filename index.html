@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="InfluenceMatch — инструмент для подбора блогеров под рекламные кампании.">
+  <title>InfluenceMatch — подбор блогеров</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="InfluenceMatch home">
+        <span class="brand-mark">im</span>
+        <span><strong>Influence</strong><b>Match</b><small>INFLUENCER INTELLIGENCE</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="navigation">
+        <button class="nav-item active" data-view="dashboard"><span class="nav-icon">▦</span> Обзор</button>
+        <button class="nav-item" data-view="database"><span class="nav-icon">▤</span> База блогеров</button>
+        <button class="nav-item" data-view="brief"><span class="nav-icon">✳</span> Новый бриф</button>
+        <button class="nav-item" data-view="results"><span class="nav-icon">◎</span> Результаты подбора</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-help">
+          <div class="help-orb">?</div>
+          <strong>Нужна помощь?</strong>
+          <p>Загрузи Excel-базу, чтобы начать подбор.</p>
+          <button class="text-button" id="sidebarUploadBtn">Загрузить базу <span>↗</span></button>
+        </div>
+        <div class="user-mini">
+          <div class="avatar">IM</div>
+          <div><strong>Campaign team</strong><small>Local workspace</small></div>
+          <span class="more">•••</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">im</span><strong>InfluenceMatch</strong></div>
+        <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbCurrent">Обзор</strong></div>
+        <div class="top-actions">
+          <span class="local-badge"><i></i> Локальная версия</span>
+          <button class="icon-button" id="topUploadBtn" title="Загрузить Excel">↑</button>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
+        </div>
+      </header>
+
+      <section class="view active" id="view-dashboard">
+        <div class="page-heading">
+          <div><div class="eyebrow">YOUR INFLUENCER WORKSPACE</div><h1>Обзор</h1><p>Вся база блогеров и подбор рекламных партнёров — в одном месте.</p></div>
+          <button class="button button-primary" data-go="brief"><span>＋</span> Создать бриф</button>
+        </div>
+        <div class="welcome-panel">
+          <div class="welcome-copy">
+            <div class="welcome-tag"><span>✦</span> SMART INFLUENCER MATCHING</div>
+            <h2>Находи подходящих<br>блогеров <em>быстрее.</em></h2>
+            <p>Загрузи свою базу, опиши рекламную кампанию — система ранжирует кандидатов по соответствию брифу.</p>
+            <button class="button button-light" data-go="brief">Начать подбор <span>→</span></button>
+          </div>
+          <div class="welcome-art" aria-hidden="true">
+            <div class="art-ring ring-one"></div><div class="art-ring ring-two"></div>
+            <div class="art-card art-card-main"><span class="art-spark">✦</span><small>MATCH SCORE</small><strong>96<span>%</span></strong><div class="art-progress"><i></i></div><label>Excellent match</label></div>
+            <div class="art-chip chip-one">◎ Audience fit</div><div class="art-chip chip-two">↗ Performance</div>
+            <div class="art-dot dot-one"></div><div class="art-dot dot-two"></div>
+          </div>
+        </div>
+
+        <div class="section-title-row"><div><h3>База данных</h3><p>Статистика загруженной базы</p></div><button class="button button-outline" id="uploadEmptyBtn">↑ Загрузить Excel</button></div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>Всего профилей</span><span class="stat-icon purple">▤</span></div><strong id="statTotal">—</strong><small>В загруженной базе</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Доступны к подбору</span><span class="stat-icon green">✓</span></div><strong id="statEligible">—</strong><small>Статус ELIGIBLE_TO_SCREEN</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Требуют проверки</span><span class="stat-icon amber">◷</span></div><strong id="statReview">—</strong><small>Не включаются автоматически</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Исключены</span><span class="stat-icon rose">−</span></div><strong id="statExcluded">—</strong><small>Статус EXCLUDED</small></article>
+        </div>
+
+        <div class="content-grid">
+          <article class="panel upload-panel">
+            <div class="panel-heading"><div><h3>Загрузка базы</h3><p>Поддерживаются Excel и CSV</p></div><span class="panel-icon">↥</span></div>
+            <div class="dropzone" id="dropzone">
+              <div class="upload-symbol">↑</div><strong>Перетащи файл сюда</strong><span>или</span>
+              <button class="button button-outline button-small" id="chooseFileBtn">Выбрать файл</button>
+              <small>Для Excel используем лист «Все блогеры»</small>
+            </div>
+            <div class="file-status" id="fileStatus"><span class="status-dot"></span><span>База ещё не загружена</span></div>
+          </article>
+          <article class="panel quick-panel">
+            <div class="panel-heading"><div><h3>Быстрый старт</h3><p>Три шага до списка кандидатов</p></div><span class="panel-icon sparkle">✦</span></div>
+            <div class="steps">
+              <div class="step"><span>01</span><div><strong>Загрузи базу</strong><small>Добавь Excel-файл с блогерами.</small></div><b>✓</b></div>
+              <div class="step"><span>02</span><div><strong>Заполни бриф</strong><small>Укажи нишу, бюджет и KPI.</small></div><b>2</b></div>
+              <div class="step"><span>03</span><div><strong>Получи TOP-20</strong><small>Сравни подходящих кандидатов.</small></div><b>3</b></div>
+            </div>
+            <button class="button button-primary button-wide" data-go="brief">Перейти к брифу <span>→</span></button>
+          </article>
+        </div>
+        <div class="notice"><span>ⓘ</span><p><strong>Важно:</strong> подбор основан на данных загруженной таблицы. Пустые показатели не заменяются предположениями, а актуальность профилей и статистики необходимо проверять перед запуском кампании.</p></div>
+      </section>
+
+      <section class="view" id="view-database">
+        <div class="page-heading">
+          <div><div class="eyebrow">INFLUENCER DIRECTORY</div><h1>База блогеров</h1><p>Просматривай профили, ищи по тематике и фильтруй список.</p></div>
+          <button class="button button-primary" id="databaseUploadBtn">↑ Загрузить / обновить базу</button>
+        </div>
+        <div class="stats-strip">
+          <div><strong id="dbCount">0</strong><span>Профилей показано</span></div>
+          <div><strong id="dbPlatforms">0</strong><span>Площадок</span></div>
+          <div><strong id="dbWithViews">0</strong><span>С данными о просмотрах</span></div>
+        </div>
+        <div class="panel table-panel">
+          <div class="table-toolbar">
+            <div class="search-wrap"><span>⌕</span><input id="dbSearch" type="search" placeholder="Поиск по нику или тематике..."></div>
+            <select id="platformFilter"><option value="">Все площадки</option></select>
+            <select id="statusFilter"><option value="ELIGIBLE_TO_SCREEN">Доступны к подбору</option><option value="REVIEW">Требуют проверки</option><option value="EXCLUDED">Исключены</option><option value="ALL">Все статусы</option></select>
+          </div>
+          <div class="table-scroll"><table><thead><tr><th>БЛОГЕР</th><th>ПЛОЩАДКА</th><th>ТЕМАТИКА</th><th>ПОДПИСЧИКИ</th><th>СР. ПРОСМОТРЫ</th><th>ER</th><th>СТАТУС</th></tr></thead><tbody id="databaseBody"><tr><td colspan="7" class="empty-cell">Сначала загрузи Excel-базу.</td></tr></tbody></table></div>
+          <div class="table-footer"><span id="dbPaginationText">Нет данных</span><div class="pagination"><button id="prevPage" disabled>←</button><button id="nextPage" disabled>→</button></div></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-brief">
+        <div class="page-heading">
+          <div><div class="eyebrow">CAMPAIGN SETUP</div><h1>Новый бриф</h1><p>Опиши задачу кампании, чтобы подобрать релевантных блогеров.</p></div>
+          <span class="step-counter">STEP 01 <i>/</i> 01</span>
+        </div>
+        <form class="brief-layout" id="briefForm">
+          <div class="brief-main">
+            <article class="panel form-panel">
+              <div class="form-section-heading"><span class="form-icon">✳</span><div><h3>Основная информация</h3><p>Что рекламируем и кому?</p></div></div>
+              <label class="field-label" for="campaignName">Название кампании <span>необязательно</span></label>
+              <input class="field" id="campaignName" placeholder="Например, Запуск нового продукта">
+              <label class="field-label" for="niche">Ниша / тематика <b>*</b></label>
+              <input class="field" id="niche" required placeholder="Например: спорт, beauty, образование, финансы">
+              <div class="field-hint">Укажи несколько ключевых слов через запятую — система сравнит их с полем «Тематика» в базе.</div>
+              <label class="field-label" for="audience">Описание целевой аудитории <span>для заметки</span></label>
+              <textarea class="field textarea" id="audience" rows="3" placeholder="Например: женщины 25–35 лет, интересуются уходом за собой..."></textarea>
+              <div class="field-hint warning-hint">В текущей Excel-базе нет демографических данных аудитории. Это описание сохранится в брифе, но не будет использоваться как подтверждённый фильтр.</div>
+            </article>
+            <article class="panel form-panel">
+              <div class="form-section-heading"><span class="form-icon lilac">⌁</span><div><h3>Параметры размещения</h3><p>Выбери площадку и ориентиры кампании.</p></div></div>
+              <label class="field-label" for="platform">Социальная сеть</label>
+              <select class="field" id="platform"><option value="">Любая площадка</option></select>
+              <div class="two-fields">
+                <div><label class="field-label" for="budget">Бюджет, ₽</label><input class="field" id="budget" type="number" min="0" placeholder="Например, 300000"></div>
+                <div><label class="field-label" for="targetViews">Желаемые просмотры</label><input class="field" id="targetViews" type="number" min="0" placeholder="Например, 50000"></div>
+              </div>
+              <div class="two-fields">
+                <div><label class="field-label" for="minFollowers">От подписчиков</label><input class="field" id="minFollowers" type="number" min="0" placeholder="Без минимума"></div>
+                <div><label class="field-label" for="maxFollowers">До подписчиков</label><input class="field" id="maxFollowers" type="number" min="0" placeholder="Без максимума"></div>
+              </div>
+            </article>
+            <div class="form-actions"><button type="button" class="button button-outline" id="clearBrief">Очистить</button><button type="submit" class="button button-primary">Подобрать TOP-20 <span>→</span></button></div>
+          </div>
+          <aside class="brief-side">
+            <div class="panel brief-summary">
+              <div class="summary-icon">✦</div><h3>Как работает подбор</h3><p>Система оценивает совпадение профиля с параметрами брифа и формирует рейтинг кандидатов.</p>
+              <div class="weight-list">
+                <div><span>Совпадение тематики</span><b>45%</b></div><div class="weight-track"><i style="width:45%"></i></div>
+                <div><span>Просмотры</span><b>25%</b></div><div class="weight-track"><i style="width:25%"></i></div>
+                <div><span>Площадка</span><b>15%</b></div><div class="weight-track"><i style="width:15%"></i></div>
+                <div><span>Подписчики</span><b>10%</b></div><div class="weight-track"><i style="width:10%"></i></div>
+                <div><span>Стоимость</span><b>5%</b></div><div class="weight-track"><i style="width:5%"></i></div>
+              </div>
+              <div class="summary-foot">Рейтинг — алгоритмическая оценка по доступным полям, не гарантия эффективности рекламы.</div>
+            </div>
+          </aside>
+        </form>
+      </section>
+
+      <section class="view" id="view-results">
+        <div class="page-heading">
+          <div><div class="eyebrow">MATCHING RESULTS</div><h1>Результаты подбора</h1><p id="resultsSubtitle">Заполни бриф, чтобы получить список кандидатов.</p></div>
+          <button class="button button-outline" id="exportBtn" disabled>↓ Экспорт CSV</button>
+        </div>
+        <div id="resultsWarnings"></div>
+        <div class="results-summary" id="resultsSummary" hidden>
+          <div><span>КАНДИДАТОВ В РЕЙТИНГЕ</span><strong id="resultCount">0</strong></div>
+          <div><span>СРЕДНИЙ MATCH SCORE</span><strong id="avgScore">—</strong></div>
+          <div><span>БРИФ</span><strong id="resultCampaign">—</strong></div>
+        </div>
+        <div class="panel results-panel">
+          <div class="results-toolbar"><div><h3>TOP-20 influencers</h3><p>Кандидаты отсортированы по соответствию брифу.</p></div><span class="rank-pill">✦ MATCH RANKING</span></div>
+          <div id="resultsList" class="results-list"><div class="empty-results"><div>◎</div><h3>Пока нет результатов</h3><p>Загрузи базу и заполни рекламный бриф, чтобы увидеть подходящих блогеров.</p><button class="button button-primary" data-go="brief">Создать бриф</button></div></div>
+        </div>
+      </section>
+
+      <footer class="footer"><span>© 2026 InfluenceMatch</span><span>Prototype · Data is processed in your browser</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="script.js"></script>
+</body>
+</html>
